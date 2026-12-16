@@ -35,6 +35,20 @@ Select objects (regexes, case-insensitive):
 {"any": [select, ...]}  {"not": select}  {"all": true}
 ```
 
+### Richer materials from Fab (optional)
+The default library is built from engine content alone, so the flow needs no downloads. For
+closer-up shots you can swap in scanned materials (Megascans) through the **Fab** plugin in the
+editor (Window > Fab). Quixel Bridge is not used. Add the material to the project from Fab, then
+point a rule at its asset path:
+```json
+{"name": "Floors", "select": {"meta": {"Element_Category": "Floors"}}, "material": "/Game/Fab/Megascans/Surfaces/Polished_Concrete/MI_Polished_Concrete.MI_Polished_Concrete"}
+```
+or replace a library entry for every rule that uses it:
+`{"library": {"Concrete": "/Game/Fab/.../MI_Polished_Concrete.MI_Polished_Concrete"}}`.
+Fab content is under Fab's licence; keep downloaded assets out of this repository (the
+`.gitignore` already excludes `Content/`). Check the real asset path in the Content Browser, as
+Fab's folder layout can change.
+
 ## 4. Lighting
 Presets: `exterior_day`, `exterior_overcast`, `exterior_dusk`, `interior_data_hall`. Each places
 a sun (directional light driving the sky atmosphere), sky light with real-time capture, height

@@ -19,6 +19,7 @@ Install the full Unreal Engine separately.
 1. **Install Unreal Engine.** Epic Games Launcher > Unreal Engine > Library > Engine Versions > `+`,
    pick 5.9, review and accept Epic's licence agreement yourself, then Install. In Options you can leave out platforms you do not need (Android,
    iOS, Linux) and "Editor symbols for debugging" to save disk space. Allow 60 GB or more.
+   The Fab plugin is optional (for scanned materials); Quixel Bridge is not needed.
 2. **Install the Navisworks exporter** that matches the engine version (5.9 exporter for 5.9) if
    Epic offers it; otherwise use the newest one available. Close Navisworks first.
    An export made with an older exporter usually imports into a newer engine; if it does not,
