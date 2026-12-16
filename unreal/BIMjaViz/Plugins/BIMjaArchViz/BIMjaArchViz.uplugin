@@ -1,0 +1,18 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "BIMja Arch Viz",
+  "Description": "Datasmith import, data centre material rules, lighting, cameras and Movie Render Queue jobs for BIM models, exposed as Unreal MCP tools.",
+  "Category": "BIMja",
+  "CreatedBy": "BIMja",
+  "CanContainContent": true,
+  "IsBetaVersion": true,
+  "EnabledByDefault": false,
+  "Plugins": [
+    { "Name": "PythonScriptPlugin", "Enabled": true },
+    { "Name": "EditorScriptingUtilities", "Enabled": true },
+    { "Name": "DatasmithImporter", "Enabled": true },
+    { "Name": "MovieRenderPipeline", "Enabled": true }
+  ]
+}

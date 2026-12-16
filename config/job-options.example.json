@@ -1,0 +1,12 @@
+{
+  "_about": "Optional options for archviz_from_datasmith. Leave any out to use the default shown.",
+  "name": "Hall",
+  "nanite": true,
+  "materials": "datacentre",
+  "lighting": "exterior_day",
+  "lighting_overrides": {"location": {"lat": 51.5, "lon": -0.12}, "datetime": "2026-06-21T14:00:00+01:00", "north_yaw_deg": 0},
+  "interior_lighting": true,
+  "shots": "datacentre",
+  "render": null,
+  "skip": []
+}

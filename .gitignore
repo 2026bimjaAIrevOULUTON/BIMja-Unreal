@@ -1,0 +1,38 @@
+# Unreal build and cache folders
+unreal/BIMjaViz/Binaries/
+unreal/BIMjaViz/Intermediate/
+unreal/BIMjaViz/Saved/
+unreal/BIMjaViz/DerivedDataCache/
+unreal/BIMjaViz/Plugins/*/Binaries/
+unreal/BIMjaViz/Plugins/*/Intermediate/
+*.sln
+.vs/
+
+# Imported models, levels and renders never go into git (client and employer data).
+unreal/BIMjaViz/Content/*
+!unreal/BIMjaViz/Content/.gitkeep
+*.udatasmith
+*.udsmesh
+*_Assets/
+*.nwd
+*.nwc
+*.nwf
+*.rvt
+*.ifc
+*.fbx
+*.glb
+*.gltf
+*.uasset
+*.umap
+*.exr
+*.mp4
+*.mov
+renders/
+samples/out/
+
+# Local machine files
+.mcp.local.json
+.nda-terms
+bridge/.venv/
+__pycache__/
+*.pyc
