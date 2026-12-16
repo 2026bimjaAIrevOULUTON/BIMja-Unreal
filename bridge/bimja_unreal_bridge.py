@@ -36,7 +36,8 @@ def _put(path, body, timeout=TIMEOUT):
             return json.loads(r.read().decode() or "{}")
     except urllib.error.URLError as e:
         raise BridgeError(f"Unreal Editor is not reachable at {RC} ({e}). Open the BIMjaViz project "
-                          "and enable the Remote Control API plugin.") from None
+                          "enable the Remote Control API plugin, and run WebControl.StartServer in the editor's "
+                          "Output Log Cmd bar (or WebControl.EnableServerOnStartup to keep it on).") from None
 
 
 def python_command(code):
