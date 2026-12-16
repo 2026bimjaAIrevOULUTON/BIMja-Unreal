@@ -40,7 +40,9 @@ Install the full Unreal Engine separately.
    - 5.8+: Edit > Editor Preferences > Agentic Workflows > Model Context Protocol, make sure the
      server is running on port 8000. Claude Code reads `.mcp.json` in this repo. For other clients
      use "Generate Client Config" there or see `docs/MCP.md`.
-   - 5.4 to 5.7: point your client at `.mcp.local.json`, which the setup script writes for the bridge.
+   - 5.4 to 5.7: in the Output Log's Cmd bar run `WebControl.EnableServerOnStartup` once (or
+     `WebControl.StartServer` each session) to start the Remote Control server, then point your
+     client at `.mcp.local.json`, which the setup script writes for the bridge.
 7. **Try the public sample first:**
    ```powershell
    python samples\make_synthetic_datacentre.py

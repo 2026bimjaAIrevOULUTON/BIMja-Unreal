@@ -188,5 +188,14 @@ class PresetAndJobTests(unittest.TestCase):
         self.assertEqual(len(set(library.library_paths().values())), len(library.LIBRARY))
 
 
+
+class StillAtAlias(unittest.TestCase):
+    def test_still_at_and_still(self):
+        from bimja_unreal.core import shots
+        a = shots.build_shot({"type": "still_at", "location": [0, 0, 160], "target": [1000, 0, 160], "name": "Door"})
+        b = shots.build_shot({"type": "still", "location": [0, 0, 160], "target": [1000, 0, 160]})
+        self.assertEqual(a["name"], "Door")
+        self.assertEqual(a["keys"], b["keys"])
+
 if __name__ == "__main__":
     unittest.main()

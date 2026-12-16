@@ -25,7 +25,10 @@ After changing the Python toolset, run `ModelContextProtocol.RefreshTools` or re
 ## Unreal Engine 5.4 to 5.7
 `bridge/bimja_unreal_bridge.py` is a stdio MCP server. It sends each call to the editor's Remote
 Control API (`PUT http://127.0.0.1:30010/remote/object/call`, function `ExecutePythonCommandEx`)
-and runs the same BIMja Python API. Enable the Remote Control API plugin. Check the connection:
+and runs the same BIMja Python API. Enable the Remote Control API plugin, then start its web
+server: in the Output Log's Cmd bar run `WebControl.StartServer` (once per session), or
+`WebControl.EnableServerOnStartup` so it starts whenever the project opens. Enabling the plugin
+alone does not start the server. Check the connection:
 ```powershell
 bridge\.venv\Scripts\python.exe bridge\bimja_unreal_bridge.py --check
 ```

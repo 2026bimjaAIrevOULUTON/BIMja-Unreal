@@ -44,7 +44,13 @@ def import_datasmith(file_path, destination, include_lights=False, include_camer
     ok = result.get_editor_property("import_succeed") if result else False
     if not ok:
         raise RuntimeError("Datasmith import failed; see the Output Log")
-    scene_asset = result.get_editor_property("imported_object")
+    scene_asset = None
+    for prop in ("scene", "imported_object"):   # "scene" in UE 5.x; older names as a fallback
+        try:
+            scene_asset = result.get_editor_property(prop)
+            break
+        except Exception:
+            continue
     return {"actors": len(result.get_editor_property("imported_actors")),
             "meshes": len(result.get_editor_property("imported_meshes")),
             "scene_asset": scene_asset.get_path_name() if scene_asset else None,

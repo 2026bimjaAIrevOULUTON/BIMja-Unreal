@@ -40,7 +40,7 @@ The user gives you **one thing: the path of a `.udatasmith` file** on their PC, 
 | Engine | MCP route | Client config |
 |---|---|---|
 | 5.9 (recommended) or 5.8 | Epic's built-in Unreal MCP plugin, HTTP `http://127.0.0.1:8000/mcp` | `.mcp.json` in this repo |
-| 5.4 to 5.7 | `bridge/bimja_unreal_bridge.py` (stdio) over the Remote Control API on port 30010 | written by `scripts/setup.ps1` to `.mcp.local.json` |
+| 5.4 to 5.7 | `bridge/bimja_unreal_bridge.py` (stdio) over the Remote Control API on port 30010; start its server with `WebControl.StartServer` (or `WebControl.EnableServerOnStartup`) in the editor console | written by `scripts/setup.ps1` to `.mcp.local.json` |
 
 With Unreal MCP, tools are found through the meta-tools `list_toolsets`, `describe_toolsets`,
 `describe_tools` and `call_tool`. Our toolset is **BIMjaArchVizToolset**. See `docs/MCP.md`.
