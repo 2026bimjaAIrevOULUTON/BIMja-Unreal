@@ -1,0 +1,17 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "",
+  "Description": "BIMja Unreal: arch viz project for BIM models (Datasmith import, Movie Render Queue, Unreal MCP).",
+  "Plugins": [
+    { "Name": "BIMjaArchViz", "Enabled": true },
+    { "Name": "ModelContextProtocol", "Enabled": true },
+    { "Name": "DatasmithImporter", "Enabled": true },
+    { "Name": "PythonScriptPlugin", "Enabled": true },
+    { "Name": "EditorScriptingUtilities", "Enabled": true },
+    { "Name": "MovieRenderPipeline", "Enabled": true },
+    { "Name": "SunPosition", "Enabled": true },
+    { "Name": "RemoteControl", "Enabled": true }
+  ],
+  "TargetPlatforms": [ "Windows" ]
+}

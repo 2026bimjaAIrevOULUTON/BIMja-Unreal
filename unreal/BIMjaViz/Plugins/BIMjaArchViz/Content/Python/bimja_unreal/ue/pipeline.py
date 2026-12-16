@@ -1,0 +1,99 @@
+"""The one-input flow: a .udatasmith path in, a dressed arch viz level with cameras out.
+
+Stages (see core.job.STAGES): level, import, nanite, library, classify, materials, lighting,
+shots, save, render. They run as a deferred job so an MCP call returns at once; follow it with
+job_status. Rendering only starts when a render preset is given.
+"""
+import json
+import os
+
+import unreal
+
+from ..core import job as core_job, datacentre, geom
+from . import util, importer, scene, materials, lighting, cameras, render
+
+
+def _hall_bounds(boxes, cats):
+    racks = [boxes[i] for i in cats.get("rack", [])]
+    if not racks:
+        return None
+    b = geom.union_bounds(racks)
+    return {"min": [b["min"][0] - 300, b["min"][1] - 300, b["min"][2]],
+            "max": [b["max"][0] + 300, b["max"][1] + 300, b["max"][2] + 150]}
+
+
+def start(datasmith_path, options=None):
+    plan = core_job.plan_job(datasmith_path, options)
+    if not os.path.isfile(plan["datasmith"]):
+        raise FileNotFoundError(f"{plan['datasmith']} not found on this PC")
+    ctx = {"plan": plan}
+
+    def s_level(j):
+        return importer.new_level(plan["level"])
+
+    def s_import(j):
+        return importer.import_datasmith(plan["datasmith"], f"{plan['content_folder']}/Datasmith",
+                                         plan["import"]["lights"], plan["import"]["cameras"],
+                                         plan["import"]["lightmap_uvs"])
+
+    def s_nanite(j):
+        return importer.enable_nanite(plan["content_folder"])
+
+    def s_library(j):
+        return materials.create_library()
+
+    def s_classify(j):
+        actors, items = scene.items()
+        cats, summary = datacentre.classify(items)
+        ctx["actors"], ctx["items"], ctx["cats"] = actors, items, cats
+        ctx["boxes"] = scene.boxes(actors)
+        ctx["bounds"] = scene.model_bounds(actors)
+        return {"mesh_actors": len(actors), "categories": summary[:20], "bounds_cm": ctx["bounds"]}
+
+    def s_materials(j):
+        if plan["materials"] == "keep":
+            return {"skipped": "keeping the exported materials"}
+        return materials.apply_rules(plan["materials"], actors=ctx.get("actors"))
+
+    def s_lighting(j):
+        hall = _hall_bounds(ctx["boxes"], ctx["cats"]) if plan["interior_lighting"] else None
+        result = lighting.setup(plan["lighting"], plan["lighting_overrides"], hall, interior=bool(hall))
+        result["interior_lights_over"] = "rack area" if hall else "none (no racks found)"
+        return result
+
+    def s_shots(j):
+        if plan["shots"] == "datacentre":
+            specs, skipped = datacentre.plan_shots(ctx["cats"], ctx["boxes"], ctx["bounds"])
+        else:
+            specs, skipped = plan["shots"], []
+        built, failed = [], []
+        for spec in specs:
+            try:
+                built.append(cameras.build_from_spec(spec, f"{plan['content_folder']}/Sequences"))
+            except Exception as e:
+                failed.append({"name": spec.get("name"), "error": str(e)})
+        ctx["sequences"] = [b["sequence"] for b in built]
+        return {"built": built, "skipped": skipped, "failed": failed}
+
+    def s_save(j):
+        util.level_sub().save_current_level()
+        unreal.EditorAssetLibrary.save_directory(plan["content_folder"], only_if_is_dirty=True, recursive=True)
+        report = os.path.join(unreal.Paths.project_saved_dir(), "BIMja", plan["name"], "run.json")
+        os.makedirs(os.path.dirname(report), exist_ok=True)
+        with open(report, "w", encoding="utf-8") as f:
+            json.dump({"plan": plan, "stages": j["stages"]}, f, indent=2, default=str)
+        return {"saved": plan["level"], "report": report.replace("\\", "/")}
+
+    def s_render(j):
+        if not plan["render"]:
+            return {"skipped": "no render preset given; call render when the shots are reviewed"}
+        return render.render(ctx.get("sequences", []), plan["level"], plan["render"], plan["output_dir"])
+
+    fns = {"level": s_level, "import": s_import, "nanite": s_nanite, "library": s_library,
+           "classify": s_classify, "materials": s_materials, "lighting": s_lighting,
+           "shots": s_shots, "save": s_save, "render": s_render}
+    if not plan["nanite"]:
+        plan["stages"] = [s for s in plan["stages"] if s != "nanite"]
+    job_id = util.run_deferred("archviz", [(s, fns[s]) for s in plan["stages"]], {"plan": plan})
+    return {"job_id": job_id, "plan": plan,
+            "next": "call job_status with this job_id until state is done; large files take minutes to import"}

@@ -1,0 +1,12 @@
+{
+  "_about": "Example rules for apply_material_rules. First matching rule wins. Materials come from the BIMja library (see core/library.py) or a full asset path. Selectors are explained in docs/ARCHVIZ-WORKFLOW.md.",
+  "default": "Painted steel grey",
+  "rules": [
+    {"name": "Containment glass", "select": {"label": "containment|glass|glazing"}, "material": "Clear glass"},
+    {"name": "Racks", "select": {"any": [{"label": "rack|cabinet|42U|48U"}, {"meta": {".": "rack|cabinet"}}]}, "material": "Rack powder coat"},
+    {"name": "Cooling units", "select": {"label": "CRAH|CRAC|fan wall"}, "material": "Equipment white"},
+    {"name": "Generators", "select": {"label": "generator|genset"}, "material": "Plant green"},
+    {"name": "Cable tray", "select": {"meta": {"Element_Category": "Cable Tray"}}, "material": "Galvanised steel"},
+    {"name": "Floors", "select": {"meta": {"Element_Category": "Floors"}}, "material": "Epoxy floor"}
+  ]
+}
