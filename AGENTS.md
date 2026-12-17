@@ -73,9 +73,19 @@ passed as JSON strings.
 | `save_all()` | Save dirty levels and assets |
 | `optimise_scene(options, content_folder)` | Share repeated geometry and leave out small parts on the open level; writes `optimise.json` |
 | `restore_left_out()` | Show every item the optimise step hid |
-| `pack_instances(force)` | Turn repeated actors into instanced components (auto above 100,000 mesh actors); writes `instances.json` |
+| `pack_instances(force)` | Turn repeated actors into instanced components (auto above 100,000 mesh actors), grouped under their parent in the selection tree; writes `instances.json` |
+| `selection_tree(datasmith_path)` | Check the Navisworks selection tree in the Outliner; with the path, compare it with the export |
 
 Select objects, rule files and shot specs are documented in `docs/ARCHVIZ-WORKFLOW.md`.
+
+## Selection tree
+
+Datasmith brings the Navisworks selection tree into the level as actors attached under one
+Datasmith scene actor, so the Outliner shows the same tree, down to the Merge level chosen at export
+(below it, items are combined into one mesh). The flow keeps that tree: the import asks for one actor
+per node, left-out parts stay hidden in place, and packing groups only items under the same parent and
+attaches each group there. The `import` stage result has `selection_tree` with the depth and
+top-level count in the export and in Unreal, and any differences; report those to the user.
 
 ## Heavy models
 

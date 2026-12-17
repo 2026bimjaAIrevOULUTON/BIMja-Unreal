@@ -205,11 +205,13 @@ def plan_drops(items, min_size_cm):
 
 
 def pack_groups(entries, min_count=2):
-    """entries: [{"mesh": path, "materials": [paths]}]. Groups of 2 or more with the same mesh and
-    materials, as {key: [indices]}; single items stay as actors."""
+    """entries: [{"mesh": path, "materials": [paths], "parent": parent id or ""}]. Groups of 2 or
+    more with the same parent in the selection tree, mesh and materials, as {key: [indices]};
+    single items stay as actors. Grouping by parent keeps the Navisworks tree: each group becomes
+    one instanced component attached where its items were."""
     groups = {}
     for i, e in enumerate(entries):
-        groups.setdefault((e["mesh"], tuple(e["materials"])), []).append(i)
+        groups.setdefault((e.get("parent", ""), e["mesh"], tuple(e["materials"])), []).append(i)
     return {k: v for k, v in groups.items() if len(v) >= min_count}
 
 

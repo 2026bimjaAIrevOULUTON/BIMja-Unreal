@@ -163,7 +163,9 @@ class BIMjaArchVizToolset(unreal.ToolsetDefinition):
     def pack_instances(force: bool = False) -> str:
         """Turn repeated mesh actors into instanced components, one per mesh and material set.
 
-        Runs by itself above 100,000 mesh actors; force runs it on any scene. Item names,
+        Only items under the same parent in the Navisworks selection tree are grouped, and each
+        group stays attached to that parent. Runs by itself above 100,000 mesh actors; force runs
+        it on any scene. Item names,
         folders and Datasmith metadata go to Saved/BIMja/Optimise/instances.json. Run it after
         materials are applied, since instances of one component share their materials.
 
@@ -174,6 +176,21 @@ class BIMjaArchVizToolset(unreal.ToolsetDefinition):
             JSON with packed items and the instances file.
         """
         return _j(api.pack_instances(force))
+
+    @READ
+    @staticmethod
+    def selection_tree(datasmith_path: str = "") -> str:
+        """Check the Navisworks selection tree in the level: depth, items per level, top-level
+        names and mesh actors outside the tree. With the .udatasmith path, also compares it with
+        the tree written in the export.
+
+        Args:
+            datasmith_path: Optional path of the .udatasmith file to compare with.
+
+        Returns:
+            JSON with the tree in Unreal, the tree in the export and any differences.
+        """
+        return _j(api.selection_tree(datasmith_path))
 
     @READ
     @staticmethod

@@ -14,7 +14,7 @@ repeated geometry is shared and very small parts are left out. The `optimise` st
 |---|---|
 | `optimise` | Shares repeated geometry, leaves out small parts, deletes meshes nothing uses any more, writes `optimise.json` |
 | `nanite` | Nanite on for every opaque or masked static mesh; translucent meshes (glass) get four LODs instead, because Nanite does not take translucent materials |
-| `pack` | Above 100,000 mesh actors, replaces actors that share a mesh and materials with one instanced component each; writes `instances.json` so every item's name and metadata stay findable |
+| `pack` | Above 100,000 mesh actors, replaces actors that share a parent in the selection tree, a mesh and materials with one instanced component attached to that parent; writes `instances.json` so every item's name and metadata stay findable |
 
 ## Presets
 
@@ -71,6 +71,14 @@ A part merged into a larger mesh by the exporter cannot be left out on its own (
 
 plus `result.share`, `result.small_parts`, the `left_out` and `deleted_meshes` lists and a
 one-paragraph `result.summary`. The job result carries the same summary.
+
+## Selection tree
+
+The Navisworks selection tree arrives as nested actors under the Datasmith scene actor, and the
+Outliner shows it as Navisworks does, down to the Merge level. Nothing in the optimise step moves an
+item out of its place in the tree: shared meshes keep their actor, left-out parts stay hidden where
+they were, and packed groups are attached to the parent their items had. `selection_tree` reports
+the tree in the level and, given the `.udatasmith` path, compares it with the export.
 
 ## Before you export from Navisworks
 

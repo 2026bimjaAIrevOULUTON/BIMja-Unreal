@@ -38,6 +38,11 @@ def import_datasmith(file_path, destination, include_lights=False, include_camer
         util.setp(smo, "generate_lightmap_u_vs", bool(lightmap_uvs))
         base.set_editor_property("static_mesh_options", smo)
         opts.set_editor_property("base_options", base)
+        # One actor per node of the Navisworks selection tree (the default; set it in case a
+        # project default flattened the hierarchy to a single actor or a Blueprint).
+        hier = getattr(unreal, "DatasmithImportHierarchy", None)
+        if hier is not None and hasattr(hier, "USE_MULTIPLE_ACTORS"):
+            util.setp(opts, "hierarchy_handling", hier.USE_MULTIPLE_ACTORS)
     else:
         util.warn("no DatasmithImportOptions for this file; importing with defaults")
     result = scene.import_scene(destination)

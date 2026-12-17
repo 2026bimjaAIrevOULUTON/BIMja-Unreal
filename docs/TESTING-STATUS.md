@@ -22,6 +22,14 @@ Written without access to Unreal Engine. What has and has not been run:
    5.9 refuses it) through `archviz_from_datasmith` to `save`.
 6. `render_sequences` with `preview` writes frames.
 
+## Selection tree check
+1. After import, the `import` stage result's `selection_tree.differences` should be empty, and
+   `mesh_actors_outside_tree` 0.
+2. In the Outliner, expand the Datasmith scene actor and compare the top levels with the Navisworks
+   selection tree.
+3. If the tree is flat, check the Merge level used at export, and that the project's Datasmith import
+   settings were not changed to a single actor or a Blueprint.
+
 ## First heavy-model run
 1. Run `python scripts/inspect_datasmith.py <file>` first and keep its output.
 2. After the flow, open `Saved/BIMja/<name>/optimise.json`:

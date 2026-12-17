@@ -9,8 +9,8 @@ import os
 
 import unreal
 
-from ..core import job as core_job, datacentre, geom
-from . import util, importer, scene, materials, lighting, cameras, render, optimise
+from ..core import job as core_job, datacentre, geom, tree as core_tree
+from . import util, importer, scene, materials, lighting, cameras, render, optimise, tree
 
 
 def _hall_bounds(boxes, cats):
@@ -32,10 +32,30 @@ def start(datasmith_path, options=None):
     def s_level(j):
         return importer.new_level(plan["level"])
 
+    def _tree_check(result):
+        """Compare the level's selection tree with the one in the export file."""
+        try:
+            in_file = ctx.get("tree_in_export") or core_tree.from_udatasmith(plan["datasmith"])
+            ctx["tree_in_export"] = in_file
+            in_level = tree.report()
+            result["selection_tree"] = {"in_export": {k: in_file.get(k) for k in ("depth", "top_level_count", "mesh_actors")},
+                                        "in_unreal": in_level}
+            first = in_level["trees"][0] if in_level["trees"] else None
+            result["selection_tree"]["differences"] = core_tree.compare(in_file, first) if first else \
+                ["no Datasmith scene actor found in the level"]
+            if in_level["mesh_actors_outside_tree"]:
+                result["selection_tree"]["differences"].append(
+                    f"{in_level['mesh_actors_outside_tree']} mesh actors sit outside the tree")
+        except Exception as e:
+            util.warn(f"selection tree check failed: {e}")
+            result["selection_tree"] = {"error": str(e)}
+        return result
+
     def s_import(j):
-        return importer.import_datasmith(plan["datasmith"], f"{plan['content_folder']}/Datasmith",
-                                         plan["import"]["lights"], plan["import"]["cameras"],
-                                         plan["import"]["lightmap_uvs"])
+        result = importer.import_datasmith(plan["datasmith"], f"{plan['content_folder']}/Datasmith",
+                                           plan["import"]["lights"], plan["import"]["cameras"],
+                                           plan["import"]["lightmap_uvs"])
+        return _tree_check(result)
 
     def s_optimise(j):
         result = optimise.run(plan["optimise"], report_dir, plan["content_folder"])
@@ -69,6 +89,7 @@ def start(datasmith_path, options=None):
         result = optimise.pack(report_dir, force=True if mode in (True, "on") else None)
         if result.get("packed_items"):
             ctx.pop("actors", None)     # packed actors are gone; later stages use the saved boxes
+            _tree_check(result)
         return result
 
     def s_lighting(j):

@@ -190,7 +190,7 @@ def _drop(entries, opts, log):
         a, comp, mesh = entries[i]
         out.append({"label": a.get_actor_label(), "folder": str(a.get_folder_path()),
                     "size_cm": round(core.size(items[i]["box"]), 2), "mesh": mesh.get_name() if mesh else ""})
-        if opts["drop"] == "delete":
+        if opts["drop"] == "delete" and not a.get_attached_actors():
             sub.destroy_actor(a)
         else:
             if comp:
@@ -292,8 +292,12 @@ def restore_left_out():
     return {"shown_again": n}
 
 
-def _new_ism(label, mesh, mats):
-    host = util.spawn(unreal.StaticMeshActor, label=label, tag=PACKED_TAG, folder="BIMja/Instances")
+def _new_ism(label, mesh, mats, parent=None):
+    host = util.spawn(unreal.StaticMeshActor, label=label, tag=PACKED_TAG, folder=None if parent else "BIMja/Instances")
+    if parent is not None:
+        # stays where its items were in the selection tree; the host sits at the world origin
+        host.attach_to_actor(parent, unreal.Name(""), unreal.AttachmentRule.KEEP_WORLD,
+                             unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
     sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     handles = sds.k2_gather_subobject_data_for_instance(host)
     params = unreal.AddNewSubobjectParams(parent_handle=handles[0], new_class=unreal.InstancedStaticMeshComponent)
@@ -312,8 +316,10 @@ def _new_ism(label, mesh, mats):
 def pack(report_dir=None, force=None):
     """Turn repeated mesh actors into one instanced component per mesh and material set.
 
-    Each item's label, outliner folder and Datasmith metadata go to instances.json, because
-    instances have no actor of their own. Items with child actors stay as they are."""
+    Only items under the same parent in the selection tree are grouped, and each group's host is
+    attached to that parent, so the Outliner keeps the Navisworks tree. Each item's label, outliner
+    folder and Datasmith metadata go to instances.json, because instances have no actor of their
+    own. Items with child actors stay as they are."""
     entries, _ = _scan()
     if force is None and not core.should_pack("auto", len(entries)):
         return {"skipped": f"{len(entries):,} mesh actors; packing starts above {core.AUTO_PACK_ACTORS:,}"}
@@ -323,17 +329,20 @@ def pack(report_dir=None, force=None):
         if comp is None or mesh is None or a.get_attached_actors():
             continue
         mats = [comp.get_material(i) for i in range(comp.get_num_materials())]
-        keyed.append({"actor": a, "comp": comp, "mesh_obj": mesh, "mats_obj": mats,
+        parent = a.get_attach_parent_actor()
+        keyed.append({"actor": a, "comp": comp, "mesh_obj": mesh, "mats_obj": mats, "parent_obj": parent,
+                      "parent": parent.get_path_name() if parent else "",
                       "mesh": mesh.get_path_name(), "materials": [m.get_path_name() if m else "" for m in mats]})
     groups = core.pack_groups(keyed)
     sidecar, sub, packed_items = {}, util.actors_sub(), 0
-    for n, ((mesh_path, _), idx) in enumerate(sorted(groups.items(), key=lambda kv: -len(kv[1]))):
+    for n, ((_, mesh_path, _), idx) in enumerate(sorted(groups.items(), key=lambda kv: -len(kv[1]))):
         first = keyed[idx[0]]
-        label = f"BIMja_Instances_{first['mesh_obj'].get_name()}_{n}"
-        host, ism = _new_ism(label, first["mesh_obj"], first["mats_obj"])
+        label = f"{first['actor'].get_actor_label()} x{len(idx)} (instanced)"
+        host, ism = _new_ism(label, first["mesh_obj"], first["mats_obj"], first["parent_obj"])
         xfs = [keyed[i]["comp"].get_world_transform() for i in idx]
         ism.add_instances(xfs, False, True)
-        sidecar[label] = {"mesh": mesh_path, "materials": first["materials"], "instances": [
+        sidecar[host.get_path_name()] = {"label": label, "parent": first["parent_obj"].get_actor_label() if first["parent_obj"] else "",
+                          "mesh": mesh_path, "materials": first["materials"], "instances": [
             {"i": k, "label": keyed[i]["actor"].get_actor_label(), "folder": str(keyed[i]["actor"].get_folder_path()),
              "meta": meta.get(keyed[i]["actor"].get_path_name(), {})} for k, i in enumerate(idx)]}
         for i in idx:

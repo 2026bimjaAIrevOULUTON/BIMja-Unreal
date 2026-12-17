@@ -9,6 +9,7 @@ counts. Nothing is uploaded or copied. Answers the questions that decide the opt
   - How many meshes were written with identical content (same mesh file hash)?
   - How many meshes are small (largest side under 5 cm or 15 cm), where the file records a size?
   - How much the mesh files weigh, and how many metadata blocks came across.
+  - How deep the Navisworks selection tree came across, level by level.
 
 Usage:  python -I scripts/inspect_datasmith.py "D:\\Exports\\Model.udatasmith" [--json]
 """
@@ -19,6 +20,10 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 
 SMALL_CM = (5.0, 15.0)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unreal", "BIMjaViz",
+                                "Plugins", "BIMjaArchViz", "Content", "Python"))
+from bimja_unreal.core import tree as tree_core  # noqa: E402  (pure Python, no Unreal needed)
 
 
 def _f(v):
@@ -97,6 +102,9 @@ def inspect(path):
     }
     for cm in SMALL_CM:
         r[f"meshes_under_{int(cm)}_cm"] = sum(1 for s in sized if s < cm) if sized else None
+    t = tree_core.from_udatasmith(path)
+    r["selection_tree"] = {"depth": t["depth"], "top_level_count": t.get("top_level_count", 0),
+                           "top_level": t.get("top_level", [])[:10], "levels": t["levels"]}
     r["reading"] = advice(r)
     return r
 
@@ -119,6 +127,11 @@ def advice(r):
                    "Meshes are often several items merged, so small parts inside them stay.")
     elif r["static_meshes"]:
         out.append("The file records no mesh sizes; the optimise step measures them after import.")
+    t = r.get("selection_tree") or {}
+    if t.get("depth"):
+        out.append(f"The selection tree came across {t['depth']} levels deep with {t['top_level_count']:,} "
+                   "items at the top. Datasmith keeps this tree in Unreal's Outliner; levels below the "
+                   "Merge level chosen at export were combined into single meshes.")
     if r["mesh_actors"] > 50000:
         out.append(f"{r['mesh_actors']:,} mesh actors: the optimise step's auto preset will use light "
                    "(small parts under 5 cm left out).")

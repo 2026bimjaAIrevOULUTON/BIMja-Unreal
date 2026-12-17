@@ -141,7 +141,13 @@ class Planning(unittest.TestCase):
     def test_pack_groups_need_mesh_and_materials_to_agree(self):
         e = [{"mesh": "/m/a", "materials": ["x"]}, {"mesh": "/m/a", "materials": ["x"]},
              {"mesh": "/m/a", "materials": ["y"]}, {"mesh": "/m/b", "materials": ["x"]}]
-        self.assertEqual(o.pack_groups(e), {("/m/a", ("x",)): [0, 1]})
+        self.assertEqual(o.pack_groups(e), {("", "/m/a", ("x",)): [0, 1]})
+
+    def test_pack_groups_stay_under_their_parent_in_the_tree(self):
+        e = [{"parent": "Hall A", "mesh": "/m/r", "materials": []}, {"parent": "Hall A", "mesh": "/m/r", "materials": []},
+             {"parent": "Hall B", "mesh": "/m/r", "materials": []}, {"parent": "Hall B", "mesh": "/m/r", "materials": []},
+             {"parent": "Hall B", "mesh": "/m/r", "materials": []}]
+        self.assertEqual(o.pack_groups(e), {("Hall A", "/m/r", ()): [0, 1], ("Hall B", "/m/r", ()): [2, 3, 4]})
 
     def test_counts_and_summary(self):
         before = o.counts(["a", "b", "c"], {"a": 100, "b": 100, "c": 5})
@@ -184,6 +190,49 @@ class Inspector(unittest.TestCase):
         self.assertEqual(r["mesh_files_missing"], 2)
         self.assertEqual(r["metadata_blocks"], 1)
         self.assertTrue(any("share a mesh" in line or "shares meshes" in line for line in r["reading"]))
+        t = r["selection_tree"]
+        self.assertEqual((t["depth"], t["top_level_count"]), (2, 4))
+        self.assertEqual(t["levels"][1], {"depth": 2, "nodes": 1, "mesh_actors": 1})
+
+
+class Tree(unittest.TestCase):
+    XML = """<?xml version="1.0"?>
+<DatasmithUnrealScene>
+ <Host>Navisworks</Host>
+ <StaticMesh name="m1" label="Rack"><file path="m1.udsmesh"/></StaticMesh>
+ <Actor name="site" label="Site">
+  <children>
+   <Actor name="hall" label="Data Hall 1">
+    <children>
+     <ActorMesh name="r1" label="Rack A01"><mesh name="m1"/></ActorMesh>
+     <ActorMesh name="r2" label="Rack A02"><mesh name="m1"/></ActorMesh>
+    </children>
+   </Actor>
+   <ActorMesh name="gen" label="Generator 1"><mesh name="m1"/></ActorMesh>
+  </children>
+ </Actor>
+ <Actor name="roads" label="Roads"/>
+ <MetaData name="md" reference="Actor.r1"><KeyValueProperty name="Item_Name" val="Rack"/></MetaData>
+</DatasmithUnrealScene>"""
+
+    def test_tree_from_file(self):
+        from bimja_unreal.core import tree
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "T.udatasmith")
+            with open(p, "w") as f:
+                f.write(self.XML)
+            t = tree.from_udatasmith(p)
+        self.assertEqual(t["top_level"], ["Site", "Roads"])
+        self.assertEqual((t["depth"], t["nodes"], t["mesh_actors"]), (3, 6, 3))
+        self.assertEqual([lv["nodes"] for lv in t["levels"]], [2, 2, 2])
+
+    def test_compare(self):
+        from bimja_unreal.core import tree
+        a = {"depth": 3, "top_level_count": 2, "mesh_actors": 3}
+        self.assertEqual(tree.compare(a, dict(a)), [])
+        notes = tree.compare(a, {"depth": 1, "top_level_count": 3, "mesh_actors": 3})
+        self.assertEqual(len(notes), 2)
+        self.assertIn("depth: 3 in the export, 1 in Unreal", notes)
 
 
 if __name__ == "__main__":
