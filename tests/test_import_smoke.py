@@ -32,7 +32,11 @@ class ImportSmoke(unittest.TestCase):
                 import bimja_unreal.api as api
                 import bimja_unreal.toolset as toolset
                 import bimja_unreal.ue.pipeline  # noqa: F401
+                import bimja_unreal.ue.optimise  # noqa: F401
                 self.assertIn("archviz_from_datasmith", api.TOOLS)
+                for t in ("optimise_scene", "restore_left_out", "pack_instances"):
+                    self.assertIn(t, api.TOOLS)
+                    self.assertTrue(hasattr(toolset.BIMjaArchVizToolset, t))
                 self.assertTrue(hasattr(toolset.BIMjaArchVizToolset, "archviz_from_datasmith"))
                 for t in api.TOOLS:
                     self.assertTrue(callable(api.TOOLS[t]))

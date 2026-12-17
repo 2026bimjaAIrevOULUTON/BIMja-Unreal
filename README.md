@@ -19,10 +19,13 @@ Navisworks  --Datasmith exporter-->  Hall.udatasmith + Hall_Assets/
                                           |
 agent  --MCP-->  Unreal Editor (BIMjaViz project, BIMja Arch Viz plugin)
                   archviz_from_datasmith("D:\Exports\Hall.udatasmith")
-                  level > import > Nanite > material library > classify > materials
-                  > lighting > shots and sequences > save > (render on request)
+                  level > import > optimise > Nanite > material library > classify
+                  > materials > pack > lighting > shots and sequences > save > (render on request)
 ```
 
+- **Heavy models (hundreds of millions of triangles):** the optimise stage shares repeated
+  geometry, leaves out very small parts and reports before and after counts. See
+  `docs/HEAVY-MODELS.md`.
 - **Unreal 5.9 (recommended) or 5.8:** Epic's built-in Unreal MCP server; the plugin registers the
   `BIMjaArchVizToolset`.
 - **Unreal 5.4 to 5.7:** a small stdio MCP bridge talks to the editor through the Remote Control API.

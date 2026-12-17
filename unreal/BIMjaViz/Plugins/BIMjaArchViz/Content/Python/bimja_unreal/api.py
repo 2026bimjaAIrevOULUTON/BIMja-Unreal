@@ -5,7 +5,7 @@ import json
 import unreal
 
 from .core import presets, datacentre, shots as core_shots, select as core_select
-from .ue import util, importer, scene, materials, lighting, cameras, render, pipeline
+from .ue import util, importer, scene, materials, lighting, cameras, render, pipeline, optimise
 
 def _obj(v, name):
     if v in (None, ""):
@@ -52,6 +52,24 @@ def import_gltf(file_path, destination="/Game/BIMja/Samples"):
 
 def enable_nanite(folder):
     return importer.enable_nanite(folder)
+
+
+def _report_dir():
+    import os
+    return os.path.join(unreal.Paths.project_saved_dir(), "BIMja", "Optimise")
+
+
+def optimise_scene(options=None, content_folder=""):
+    return optimise.run(_obj(options, "options") if options not in (None, "") else None, _report_dir(),
+                        content_folder or None)
+
+
+def restore_left_out():
+    return optimise.restore_left_out()
+
+
+def pack_instances(force=False):
+    return optimise.pack(_report_dir(), force=True if force else None)
 
 
 def metadata_keys(limit=60):
@@ -135,7 +153,7 @@ def save_all():
 
 TOOLS = {f.__name__: f for f in [
     status, archviz_from_datasmith, job_status, import_datasmith, reimport_datasmith, import_gltf,
-    enable_nanite, metadata_keys, classify_model, find_actors, create_material_library,
+    enable_nanite, optimise_scene, restore_left_out, pack_instances, metadata_keys, classify_model, find_actors, create_material_library,
     apply_material_rules, export_material_rules, setup_lighting, create_shot, data_centre_shots,
     render_sequences, render_status, save_all]}
 

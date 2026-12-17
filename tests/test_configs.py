@@ -22,6 +22,7 @@ class ConfigTests(unittest.TestCase):
         plan = job.plan_job(r"D:\Exports\Hall.udatasmith", o)
         self.assertEqual(plan["name"], "Hall")
         self.assertIsNone(plan["render"])
+        self.assertEqual(plan["optimise"], {"preset": "auto"})
 
     def test_mcp_json(self):
         m = json.load(open(os.path.join(HERE, "..", ".mcp.json")))

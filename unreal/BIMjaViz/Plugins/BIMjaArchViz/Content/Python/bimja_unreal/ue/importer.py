@@ -97,34 +97,74 @@ def import_gltf(file_path, destination):
     return {"imported": file_path, "into": destination, "method": "asset import", "placed": placed}
 
 
-def enable_nanite(folder):
-    """Turn on Nanite for every opaque static mesh under folder. Heavy models need it."""
+def _translucent(mesh):
+    for sm in mesh.get_editor_property("static_materials"):
+        mi = sm.get_editor_property("material_interface")
+        base = mi.get_base_material() if mi else None
+        if base and base.get_editor_property("blend_mode") == unreal.BlendMode.BLEND_TRANSLUCENT:
+            return True
+    return False
+
+
+def _lods(sms, mesh):
+    """Distance detail for meshes Nanite does not take (translucent): LOD 1 to 3 at half, a
+    quarter and an eighth of the triangles."""
+    opts = unreal.EditorScriptingMeshReductionOptions()
+    util.setp(opts, "auto_compute_lod_screen_size", True)
+    steps = []
+    for pct, screen in ((1.0, 1.0), (0.5, 0.5), (0.25, 0.25), (0.125, 0.12)):
+        r = unreal.EditorScriptingMeshReductionSettings()
+        util.setp(r, "percent_triangles", pct)
+        util.setp(r, "screen_size", screen)
+        steps.append(r)
+    util.setp(opts, "reduction_settings", steps)
+    return sms.set_lods(mesh, opts) > 0
+
+
+def enable_nanite(folder, keep_percent=None, keep_above_tris=50000, lods_min_tris=2000):
+    """Turn on Nanite for every opaque static mesh under folder. Heavy models need it.
+
+    keep_percent (0 to 1) keeps that share of the triangles of meshes above keep_above_tris
+    (the optimise step's strong preset uses 0.5). Translucent meshes, which Nanite does not take,
+    get LODs instead when they have more than lods_min_tris triangles."""
     reg = unreal.AssetRegistryHelpers.get_asset_registry()
     flt = unreal.ARFilter(package_paths=[unreal.Name(folder)], recursive_paths=True,
                           class_paths=[unreal.TopLevelAssetPath("/Script/Engine", "StaticMesh")])
-    changed, skipped = 0, 0
+    changed, skipped, reduced, lods = 0, 0, 0, 0
     try:
         sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     except Exception:
         sms = None
     for data in reg.get_assets(flt):
         mesh = data.get_asset()
-        translucent = False
-        for sm in mesh.get_editor_property("static_materials"):
-            mi = sm.get_editor_property("material_interface")
-            if mi and mi.get_base_material() and \
-                    mi.get_base_material().get_editor_property("blend_mode") == unreal.BlendMode.BLEND_TRANSLUCENT:
-                translucent = True
-        if translucent:
+        tris = -1
+        try:
+            tris = int(mesh.get_num_triangles(0))
+        except Exception:
+            pass
+        if _translucent(mesh):
             skipped += 1
+            if sms is not None and tris > lods_min_tris:
+                try:
+                    lods += 1 if _lods(sms, mesh) else 0
+                except Exception as e:
+                    util.warn(f"LODs for {mesh.get_name()}: {e}")
             continue
         ns = mesh.get_editor_property("nanite_settings")
+        dirty = False
         if not ns.get_editor_property("enabled"):
             ns.set_editor_property("enabled", True)
+            dirty = True
+            changed += 1
+        if keep_percent and tris > keep_above_tris:
+            if util.setp(ns, "keep_percent_triangles", float(keep_percent)):
+                dirty = True
+                reduced += 1
+        if dirty:
             if sms is not None:
                 sms.set_nanite_settings(mesh, ns, apply_changes=True)   # rebuilds the mesh
             else:
                 mesh.set_editor_property("nanite_settings", ns)
-            changed += 1
     unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=True, recursive=True)
-    return {"nanite_enabled": changed, "skipped_translucent": skipped}
+    return {"nanite_enabled": changed, "skipped_translucent": skipped, "translucent_with_lods": lods,
+            "nanite_triangles_reduced": reduced}

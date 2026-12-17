@@ -1,6 +1,7 @@
 {
   "_about": "Optional options for archviz_from_datasmith. Leave any out to use the default shown.",
   "name": "Hall",
+  "optimise": "auto",
   "nanite": true,
   "materials": "datacentre",
   "lighting": "exterior_day",

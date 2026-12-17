@@ -40,7 +40,9 @@ class BIMjaArchVizToolset(unreal.ToolsetDefinition):
     def archviz_from_datasmith(datasmith_path: str, options: str = "") -> str:
         """Run the whole arch viz flow on one Navisworks Datasmith export.
 
-        Creates a level, imports the file, turns on Nanite, builds the BIMja material library,
+        Creates a level, imports the file, optimises very heavy scenes (shared meshes for
+        repeated items, small parts left out above 50,000 items), turns on Nanite, builds the
+        BIMja material library,
         recognises data centre elements (racks, containment, CRAH, generators, trays, ...),
         applies materials, sets sun, sky and data hall lighting, and builds cameras and
         sequences for the data centre showcase. Returns a job id at once; poll job_status.
@@ -48,7 +50,9 @@ class BIMjaArchVizToolset(unreal.ToolsetDefinition):
         Args:
             datasmith_path: Full path of the .udatasmith file on this PC.
             options: Optional JSON, for example {"lighting": "exterior_dusk", "render": "preview",
-                "materials": "keep", "skip": ["nanite"], "lighting_overrides": {"north_yaw_deg": -90}}.
+                "materials": "keep", "skip": ["nanite"], "lighting_overrides": {"north_yaw_deg": -90},
+                "optimise": "strong"}. optimise takes a preset (auto, none, light, strong) or an
+                object such as {"preset": "light", "min_size_cm": 8, "pack": false}.
 
         Returns:
             JSON with job_id and the plan.
@@ -121,6 +125,55 @@ class BIMjaArchVizToolset(unreal.ToolsetDefinition):
             JSON result.
         """
         return _j(api.import_gltf(file_path, destination))
+
+    @WRITE
+    @staticmethod
+    def optimise_scene(options: str = "", content_folder: str = "") -> str:
+        """Make a very heavy imported scene lighter (also a stage of archviz_from_datasmith).
+
+        Repeated geometry shares one mesh (lossless, each change checked against the item's
+        bounds), small parts are left out by size, and the duplicate meshes are deleted.
+        Reports actors, unique meshes, triangles and mesh package size before and after, and
+        writes the list of what was left out to Saved/BIMja/Optimise/optimise.json.
+
+        Args:
+            options: Optional JSON, for example {"preset": "light"} or {"preset": "strong",
+                "min_size_cm": 10, "drop": "hide"}. Presets: auto (light above 50,000 mesh
+                actors), none, light (under 5 cm left out), strong (under 15 cm, Nanite keeps
+                half the triangles of big meshes).
+            content_folder: The project's content folder, saved before and after so sizes are real.
+
+        Returns:
+            JSON with before, after, share, small_parts and summary.
+        """
+        return _j(api.optimise_scene(options, content_folder))
+
+    @WRITE
+    @staticmethod
+    def restore_left_out() -> str:
+        """Show again every item optimise_scene hid as too small.
+
+        Returns:
+            JSON with the number shown again.
+        """
+        return _j(api.restore_left_out())
+
+    @WRITE
+    @staticmethod
+    def pack_instances(force: bool = False) -> str:
+        """Turn repeated mesh actors into instanced components, one per mesh and material set.
+
+        Runs by itself above 100,000 mesh actors; force runs it on any scene. Item names,
+        folders and Datasmith metadata go to Saved/BIMja/Optimise/instances.json. Run it after
+        materials are applied, since instances of one component share their materials.
+
+        Args:
+            force: Pack even when the scene has 100,000 mesh actors or fewer.
+
+        Returns:
+            JSON with packed items and the instances file.
+        """
+        return _j(api.pack_instances(force))
 
     @READ
     @staticmethod

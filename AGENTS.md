@@ -23,9 +23,10 @@ The user gives you **one thing: the path of a `.udatasmith` file** on their PC, 
    `options` empty unless the user asked for something (see `config/job-options.example.json`).
    It returns a `job_id` straight away and works in the background so the MCP call does not time out.
 4. **Follow progress:** call `job_status` every 20 to 60 seconds. Stages, in order:
-   `level, import, nanite, library, classify, materials, lighting, shots, save, render`.
+   `level, import, optimise, nanite, library, classify, materials, pack, lighting, shots, save, render`.
    A large export (several hundred MB) can take a long time at `import`; that is normal.
-5. **Report** to the user from the job result: items imported, what the data centre classifier
+5. **Report** to the user from the job result: the optimise summary (before and after counts, items
+   left out), items imported, what the data centre classifier
    found (racks, generators, chillers...), how many items got a material and how many fell to the
    default, the shots created and any skipped (with the reason), and the level path.
 6. **Tune if asked:** `metadata_keys` and `find_actors` to see what the model holds; a rules file
@@ -70,8 +71,20 @@ passed as JSON strings.
 | `render_sequences(sequences, preset, output_dir, overrides)` | Queue Movie Render Queue jobs |
 | `render_status(output_dir)` | Render progress |
 | `save_all()` | Save dirty levels and assets |
+| `optimise_scene(options, content_folder)` | Share repeated geometry and leave out small parts on the open level; writes `optimise.json` |
+| `restore_left_out()` | Show every item the optimise step hid |
+| `pack_instances(force)` | Turn repeated actors into instanced components (auto above 100,000 mesh actors); writes `instances.json` |
 
 Select objects, rule files and shot specs are documented in `docs/ARCHVIZ-WORKFLOW.md`.
+
+## Heavy models
+
+For a very large export, the flow's `optimise` stage runs by default (`"auto"`): it shares repeated
+geometry, hides parts under 5 cm once the model has more than 50,000 items, and reports before and
+after counts. Tell the user what was left out; `restore_left_out` brings it back. Use
+`"optimise": "strong"` only if the user asks for a lighter scene, and `"optimise": "off"` to skip it.
+Before a second export, `python scripts/inspect_datasmith.py <file>` shows whether copies already
+share a mesh. Details: `docs/HEAVY-MODELS.md`.
 
 ## Data centre defaults
 
