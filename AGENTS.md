@@ -23,9 +23,10 @@ The user gives you **one thing: the path of a `.udatasmith` file** on their PC, 
    `options` empty unless the user asked for something (see `config/job-options.example.json`).
    It returns a `job_id` straight away and works in the background so the MCP call does not time out.
 4. **Follow progress:** call `job_status` every 20 to 60 seconds. Stages, in order:
-   `level, import, nanite, library, classify, materials, lighting, shots, save, render`.
+   `level, import, optimise, nanite, library, classify, materials, pack, lighting, shots, save, render`.
    A large export (several hundred MB) can take a long time at `import`; that is normal.
-5. **Report** to the user from the job result: items imported, what the data centre classifier
+5. **Report** to the user from the job result: the optimise summary (before and after counts, items
+   left out), items imported, what the data centre classifier
    found (racks, generators, chillers...), how many items got a material and how many fell to the
    default, the shots created and any skipped (with the reason), and the level path.
 6. **Tune if asked:** `metadata_keys` and `find_actors` to see what the model holds; a rules file
@@ -70,8 +71,30 @@ passed as JSON strings.
 | `render_sequences(sequences, preset, output_dir, overrides)` | Queue Movie Render Queue jobs |
 | `render_status(output_dir)` | Render progress |
 | `save_all()` | Save dirty levels and assets |
+| `optimise_scene(options, content_folder)` | Share repeated geometry and leave out small parts on the open level; writes `optimise.json` |
+| `restore_left_out()` | Show every item the optimise step hid |
+| `pack_instances(force)` | Turn repeated actors into instanced components (auto above 100,000 mesh actors), grouped under their parent in the selection tree; writes `instances.json` |
+| `selection_tree(datasmith_path)` | Check the Navisworks selection tree in the Outliner; with the path, compare it with the export |
 
 Select objects, rule files and shot specs are documented in `docs/ARCHVIZ-WORKFLOW.md`.
+
+## Selection tree
+
+Datasmith brings the Navisworks selection tree into the level as actors attached under one
+Datasmith scene actor, so the Outliner shows the same tree, down to the Merge level chosen at export
+(below it, items are combined into one mesh). The flow keeps that tree: the import asks for one actor
+per node, left-out parts stay hidden in place, and packing groups only items under the same parent and
+attaches each group there. The `import` stage result has `selection_tree` with the depth and
+top-level count in the export and in Unreal, and any differences; report those to the user.
+
+## Heavy models
+
+For a very large export, the flow's `optimise` stage runs by default (`"auto"`): it shares repeated
+geometry, hides parts under 5 cm once the model has more than 50,000 items, and reports before and
+after counts. Tell the user what was left out; `restore_left_out` brings it back. Use
+`"optimise": "strong"` only if the user asks for a lighter scene, and `"optimise": "off"` to skip it.
+Before a second export, `python scripts/inspect_datasmith.py <file>` shows whether copies already
+share a mesh. Details: `docs/HEAVY-MODELS.md`.
 
 ## Data centre defaults
 
