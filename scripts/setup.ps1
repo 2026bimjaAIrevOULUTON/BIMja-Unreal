@@ -160,6 +160,7 @@ if ($Report.mcp_mode -eq "bridge") {
       & (Join-Path $venv "Scripts\python.exe") -m pip install -r (Join-Path $Repo "bridge\requirements.txt")
       Say "   bridge environment ready" ok
     }
+    $Manual.Add("In the editor's Output Log Cmd bar, run WebControl.EnableServerOnStartup once so the Remote Control server that the bridge uses starts with the project.")
   }
 } else { Say "`n5. Python bridge: not needed on this engine version" head }
 

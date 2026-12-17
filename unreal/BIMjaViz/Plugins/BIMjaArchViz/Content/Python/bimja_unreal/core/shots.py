@@ -11,7 +11,7 @@ Shot specs accepted by build_shot():
     {"type": "orbit",   "bounds": B, "seconds": 20, "elevation_deg": 30}
     {"type": "walkthrough", "points": [[x, y, z?], ...], "floor_z": z, "eye_height_cm": 160,
                         "speed_mps": 1.2, "holds": {"2": 1.5}}
-    {"type": "still",   "location": [x, y, z], "target": [x, y, z]}
+    {"type": "still_at", "location": [x, y, z], "target": [x, y, z]}   ("still" also works)
     {"type": "aisle_walk" | "aisle_end_still", "boxes": [...], "aisle": index or "widest"}
 """
 import math
@@ -200,6 +200,7 @@ def aisle_end_still(boxes, aisle="widest", eye_height_cm=160.0, focal_mm=24.0, n
 
 BUILDERS = {"hero": hero, "aerial": aerial, "orbit": orbit, "walkthrough": walkthrough,
             "still": lambda **kw: still_at(kw.pop("location"), kw.pop("target"), **kw),
+            "still_at": lambda **kw: still_at(kw.pop("location"), kw.pop("target"), **kw),
             "aisle_walk": aisle_walk, "aisle_end_still": aisle_end_still}
 
 
